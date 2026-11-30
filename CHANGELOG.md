@@ -2,6 +2,9 @@
 
 ## v1.0-alpha
 
+- Added character creation templates for companion, task assistant, story, and world-dweller roles.
+- Added a structured import report showing imported, skipped, and warning details.
+- Added scene checkpoint restore so saved checkpoints preserve full fictional state.
 - Added native file pickers for character card, world book, and data import/export.
 - Added a model capability badge in the chat header showing tool support and roleplay suitability.
 - Added a dedicated character/worldbook asset editor with card library, world book management, and keyword entry editing.

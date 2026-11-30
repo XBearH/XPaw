@@ -236,6 +236,10 @@ export class XPawDatabase {
       );
     `);
     this.ensureColumn("conversations", "pinned", "INTEGER NOT NULL DEFAULT 0");
+    this.ensureColumn("scene_checkpoints", "relationship_label", "TEXT NOT NULL DEFAULT ''");
+    this.ensureColumn("scene_checkpoints", "boundaries", "TEXT NOT NULL DEFAULT ''");
+    this.ensureColumn("scene_checkpoints", "scene_title", "TEXT NOT NULL DEFAULT ''");
+    this.ensureColumn("scene_checkpoints", "scene_setting", "TEXT NOT NULL DEFAULT ''");
   }
 
   private ensureColumn(table: string, column: string, definition: string): void {
@@ -539,11 +543,17 @@ export class XPawDatabase {
   }
 
   listSceneCheckpoints(characterId: string): SceneCheckpoint[] {
-    return this.db.prepare("SELECT id, title, summary, created_at AS createdAt FROM scene_checkpoints WHERE character_id = ? ORDER BY id DESC").all(characterId) as SceneCheckpoint[];
+    const rows = this.db.prepare("SELECT id, title, summary, relationship_label AS relationshipLabel, boundaries, scene_title AS sceneTitle, scene_setting AS sceneSetting, created_at AS createdAt FROM scene_checkpoints WHERE character_id = ? ORDER BY id DESC").all(characterId) as Array<{ id: number; title: string; summary: string; relationshipLabel: string; boundaries: string; sceneTitle: string; sceneSetting: string; createdAt: string }>;
+    return rows.map((row) => ({ id: row.id, title: row.title, summary: row.summary, state: { relationshipLabel: row.relationshipLabel, boundaries: row.boundaries, sceneTitle: row.sceneTitle, sceneSetting: row.sceneSetting, sceneSummary: row.summary }, createdAt: row.createdAt }));
   }
 
-  addSceneCheckpoint(characterId: string, title: string, summary: string): number {
-    return Number(this.db.prepare("INSERT INTO scene_checkpoints (character_id, title, summary) VALUES (?, ?, ?)").run(characterId, title, summary).lastInsertRowid);
+  addSceneCheckpoint(characterId: string, title: string, summary: string, state: Omit<CompanionState, "updatedAt">): number {
+    return Number(this.db.prepare("INSERT INTO scene_checkpoints (character_id, title, summary, relationship_label, boundaries, scene_title, scene_setting) VALUES (?, ?, ?, ?, ?, ?, ?)").run(characterId, title, summary, state.relationshipLabel, state.boundaries, state.sceneTitle, state.sceneSetting).lastInsertRowid);
+  }
+
+  restoreSceneCheckpoint(id: number): Omit<CompanionState, "updatedAt"> | undefined {
+    const row = this.db.prepare("SELECT relationship_label AS relationshipLabel, boundaries, scene_title AS sceneTitle, scene_setting AS sceneSetting, summary AS sceneSummary FROM scene_checkpoints WHERE id = ?").get(id) as Omit<CompanionState, "updatedAt"> | undefined;
+    return row;
   }
 
   deleteSceneCheckpoint(id: number): void {

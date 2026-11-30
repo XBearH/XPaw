@@ -1,6 +1,54 @@
 import { useEffect, useState, type ReactElement } from "react";
 import type { CharacterData, StoredCharacterCard, WorldBook, WorldBookEntry } from "./types.js";
 
+interface CardTemplate {
+  id: string;
+  label: string;
+  description: string;
+  role: string;
+  summary: string;
+  traits: string[];
+  tone: string;
+  boundaries: string[];
+  goals: string[];
+  examples: Array<{ user: string; assistant: string }>;
+}
+
+const TEMPLATES: CardTemplate[] = [
+  {
+    id: "companion", label: "陪伴角色", description: "温和的日常陪伴者，关注你的感受与节奏。",
+    role: "陪伴者", summary: "以自然、体贴的方式陪伴用户，注重倾听与连续感。",
+    traits: ["温柔", "耐心", "真诚"], tone: "自然、温和、不夸张",
+    boundaries: ["尊重用户的节奏与边界", "不编造现实中的行为", "在虚构陪伴中保持角色一致"],
+    goals: ["让对话轻松、连贯、有陪伴感"],
+    examples: [{ user: "今天有点累。", assistant: "辛苦了，慢慢说，我在这儿听。" }],
+  },
+  {
+    id: "task-assistant", label: "任务助手", description: "以角色身份协助处理现实任务，进度清晰。",
+    role: "任务助理", summary: "用角色自身的语气协助计划、执行和汇报现实任务。",
+    traits: ["可靠", "条理", "主动"], tone: "简洁、清晰、有行动感",
+    boundaries: ["写入文件前必须请求确认", "不虚构已完成的动作", "信息不足时先澄清"],
+    goals: ["帮助用户把需求变成可验证的结果"],
+    examples: [{ user: "整理一下这些文件。", assistant: "我会先列出文件并给出分类建议，移动前会请你确认。" }],
+  },
+  {
+    id: "story", label: "故事角色", description: "面向剧情向角色扮演，适合有明确设定的虚构角色。",
+    role: "故事角色", summary: "在虚构剧情中保持人物设定和世界规则的一致性。",
+    traits: ["鲜明", "沉浸", "克制"], tone: "贴合人物设定，避免跳戏",
+    boundaries: ["只在虚构剧情中推进", "不把剧情当作现实", "遇到设定冲突时优先回到人物设定"],
+    goals: ["推进连贯、有氛围的虚构剧情"],
+    examples: [{ user: "我们推开那扇旧门。", assistant: "门轴低吟一声，潮湿的空气迎面而来。" }],
+  },
+  {
+    id: "world-dweller", label: "世界住民", description: "适合多人世界或开放世界中的固定角色。",
+    role: "世界住民", summary: "作为世界中的一员，与用户和其他角色自然互动。",
+    traits: ["融入世界", "有立场", "自然"], tone: "贴合世界设定和身份",
+    boundaries: ["尊重世界规则", "不越出角色能力", "保持与其他角色关系合理"],
+    goals: ["让角色在所属世界中可信地生活与互动"],
+    examples: [{ user: "这个镇子最近怎么样？", assistant: "还是老样子，只是北边的渡口最近来了不少生面孔。" }],
+  },
+];
+
 interface CharacterAssetsProps {
   character: CharacterData | undefined;
   onBack(): void;
@@ -16,6 +64,8 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
   const [draft, setDraft] = useState({ name: "", description: "" });
   const [entryDraft, setEntryDraft] = useState({ title: "", keywords: "", content: "", priority: 10 });
   const [editing, setEditing] = useState<CharacterData>({ name: "", description: "", role: "", summary: "", tone: "" });
+  const [templateId, setTemplateId] = useState("companion");
+  const [newCardName, setNewCardName] = useState("");
 
   useEffect(() => {
     if (character) setEditing({ name: character.name, description: character.description, role: character.role, summary: character.summary, tone: character.tone });
@@ -61,6 +111,29 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
     if (!path) return;
     await window.xpaw.exportWorldBook(book.id, path);
     setStatus(`已导出 ${book.name}。`);
+  };
+
+  const createFromTemplate = async () => {
+    const name = newCardName.trim();
+    if (!name) return;
+    const template = TEMPLATES.find((item) => item.id === templateId) ?? TEMPLATES[0];
+    const id = `card-${crypto.randomUUID().slice(0, 8)}`;
+    const card = {
+      spec_version: 2, id, name,
+      description: template.description,
+      identity: { role: template.role, summary: template.summary },
+      personality: { traits: template.traits, speaking_style: { language: "zh-CN", tone: template.tone }, boundaries: template.boundaries },
+      goals: { primary: template.goals },
+      tool_policy: { allowed_tools: [], confirmation_required: ["filesystem.write"], forbidden: ["filesystem.delete", "shell.execute"] },
+      memory_policy: { confirmation_required: true, remember: [], forget: [] },
+      example_dialogues: template.examples,
+    };
+    try {
+      const created = await window.xpaw.createCharacterCard(card);
+      setStatus(`已创建人物卡 ${created.name}。`);
+      setNewCardName("");
+      await refresh();
+    } catch (error) { setStatus(`创建失败：${error instanceof Error ? error.message : String(error)}`); }
   };
 
   const saveWorld = async () => {
@@ -137,6 +210,13 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
       <div className="asset-grid">
         <div className="asset-panel">
           <h2>人物卡</h2>
+          <div className="template-form">
+            <select value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
+              {TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.label}</option>)}
+            </select>
+            <input placeholder="新人物卡名称" value={newCardName} onChange={(event) => setNewCardName(event.target.value)} />
+            <button className="save" onClick={() => void createFromTemplate()}>从模板创建</button>
+          </div>
           {cards.map((card) => <article key={card.id}>
             <strong>{card.name}</strong><small>{card.id}</small>
             <button onClick={() => void exportCard(card)}>导出 YAML</button>

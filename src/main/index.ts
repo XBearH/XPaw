@@ -372,8 +372,14 @@ app.whenReady().then(async () => {
   ipcMain.handle("xpaw:save-companion-state", (_event, state: Omit<CompanionState, "updatedAt">) => database.saveCompanionState(character.id, state));
   ipcMain.handle("xpaw:set-interaction-mode", (_event, mode: InteractionMode) => { interactionMode = mode; applyModeProfile(mode); agent = createAgent(character); });
   ipcMain.handle("xpaw:list-scene-checkpoints", () => database.listSceneCheckpoints(character.id));
-  ipcMain.handle("xpaw:add-scene-checkpoint", (_event, title: string, summary: string) => database.addSceneCheckpoint(character.id, title, summary));
+  ipcMain.handle("xpaw:add-scene-checkpoint", (_event, title: string, summary: string, state: Omit<CompanionState, "updatedAt">) => database.addSceneCheckpoint(character.id, title, summary, state));
   ipcMain.handle("xpaw:delete-scene-checkpoint", (_event, id: number) => database.deleteSceneCheckpoint(id));
+  ipcMain.handle("xpaw:restore-scene-checkpoint", (_event, id: number) => {
+    const state = database.restoreSceneCheckpoint(id);
+    if (!state) throw new Error("场景检查点不存在。");
+    database.saveCompanionState(character.id, state);
+    return database.getCompanionState(character.id);
+  });
   ipcMain.handle("xpaw:list-scene-branches", () => database.listSceneBranches(character.id));
   ipcMain.handle("xpaw:create-scene-branch", (_event, name: string) => database.createSceneBranch(character.id, name, database.getCompanionState(character.id)));
   ipcMain.handle("xpaw:restore-scene-branch", (_event, id: number) => {
@@ -489,6 +495,11 @@ app.whenReady().then(async () => {
     agent = createAgent(character);
     conversationId = database.createConversation(character.id, "Desktop session");
     return { id: character.id, name: character.name };
+  });
+  ipcMain.handle("xpaw:create-character-card", (_event, card: unknown) => {
+    const validated = migrateCharacterCard(card);
+    database.upsertCharacterCard({ id: validated.id, name: validated.name, card: validated as unknown as Record<string, unknown> });
+    return { id: validated.id, name: validated.name };
   });
   ipcMain.handle("xpaw:list-world-books", () => database.listWorldBooks());
   ipcMain.handle("xpaw:save-world-book", (_event, book: Omit<WorldBook, "createdAt" | "updatedAt">) => database.upsertWorldBook(book));

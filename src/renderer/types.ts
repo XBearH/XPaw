@@ -23,7 +23,7 @@ export type StreamEvent = { requestId: string; type: "text_delta" | "tool_starte
 export type ThemeMode = "system" | "light" | "dark";
 export type InteractionMode = "conversation" | "roleplay" | "task";
 export type CompanionState = { relationshipLabel: string; boundaries: string; sceneTitle: string; sceneSetting: string; sceneSummary: string; updatedAt?: string };
-export type SceneCheckpoint = { id: number; title: string; summary: string; createdAt: string };
+export type SceneCheckpoint = { id: number; title: string; summary: string; state: Omit<CompanionState, "updatedAt">; createdAt: string };
 export type SceneBranch = { id: number; name: string; state: CompanionState; createdAt: string };
 
 export interface XpawApi {
@@ -49,8 +49,9 @@ export interface XpawApi {
   saveCompanionState(state: CompanionState): Promise<void>;
   setInteractionMode(mode: InteractionMode): Promise<void>;
   listSceneCheckpoints(): Promise<SceneCheckpoint[]>;
-  addSceneCheckpoint(title: string, summary: string): Promise<number>;
+  addSceneCheckpoint(title: string, summary: string, state: Omit<CompanionState, "updatedAt">): Promise<number>;
   deleteSceneCheckpoint(id: number): Promise<void>;
+  restoreSceneCheckpoint(id: number): Promise<CompanionState>;
   listSceneBranches(): Promise<SceneBranch[]>;
   createSceneBranch(name: string): Promise<number>;
   restoreSceneBranch(id: number): Promise<CompanionState>;
@@ -74,6 +75,7 @@ export interface XpawApi {
   importCharacterCard(path: string): Promise<{ id: string; name: string }>;
   exportCharacterCard(id: string, targetPath: string): Promise<void>;
   activateCharacterCard(id: string): Promise<{ id: string; name: string }>;
+  createCharacterCard(card: unknown): Promise<{ id: string; name: string }>;
   listWorldBooks(): Promise<WorldBook[]>;
   saveWorldBook(book: Omit<WorldBook, "createdAt" | "updatedAt">): Promise<void>;
   deleteWorldBook(id: string): Promise<void>;

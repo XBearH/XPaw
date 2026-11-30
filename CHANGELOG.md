@@ -2,8 +2,9 @@
 
 ## v1.0-alpha
 
+- Added a dedicated character/worldbook asset editor with card library, world book management, and keyword entry editing.
+- Added character-to-worldbook binding and independent worldbook JSON import/export with validation.
 - Added named scene branches with restore and delete actions for fictional roleplay state.
-- Added character/worldbook asset library foundations and keyword-priority world entries.
 - Added portable character card v2 import/export and safe migration of unversioned cards.
 - Added v0.9 conversation title, pinning, model capability, and portable data migration foundations.
 

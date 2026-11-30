@@ -206,6 +206,33 @@ async function importPortableData(filePath: string): Promise<ImportReport> {
   return report;
 }
 
+function parseWorldBook(value: unknown): WorldBook {
+  if (typeof value !== "object" || value === null) throw new Error("世界书格式无效。");
+  const book = value as { id?: unknown; name?: unknown; description?: unknown; entries?: unknown };
+  if (typeof book.id !== "string" || !book.id || typeof book.name !== "string" || !book.name) throw new Error("世界书缺少 id 或名称。");
+  const entries = Array.isArray(book.entries) ? book.entries : [];
+  const parsedEntries = entries.map((entry) => {
+    const item = entry as { id?: unknown; title?: unknown; keywords?: unknown; content?: unknown; priority?: unknown; enabled?: unknown };
+    if (typeof item.id !== "string" || typeof item.title !== "string" || typeof item.content !== "string") throw new Error("世界书条目格式无效。");
+    return {
+      id: item.id, title: item.title,
+      keywords: Array.isArray(item.keywords) ? item.keywords.filter((keyword): keyword is string => typeof keyword === "string") : [],
+      content: item.content,
+      priority: typeof item.priority === "number" ? item.priority : 10,
+      enabled: item.enabled !== false,
+    };
+  });
+  return { id: book.id, name: book.name, description: typeof book.description === "string" ? book.description : "", entries: parsedEntries, createdAt: "", updatedAt: "" };
+}
+
+async function importWorldBookFile(filePath: string): Promise<WorldBook> {
+  if (extname(filePath).toLowerCase() !== ".json") throw new Error("世界书只支持 JSON 文件。");
+  const parsed = JSON.parse(await readFile(filePath, "utf8")) as unknown;
+  const book = parseWorldBook(parsed);
+  database.upsertWorldBook({ id: book.id, name: book.name, description: book.description, entries: book.entries });
+  return book;
+}
+
 function applyModeProfile(mode: InteractionMode): void {
   const configuredId = database.getModeProfileId(mode);
   const profile = configuredId ? database.listModelProfiles().find((item) => item.id === configuredId) : undefined;
@@ -466,6 +493,12 @@ app.whenReady().then(async () => {
   ipcMain.handle("xpaw:list-world-books", () => database.listWorldBooks());
   ipcMain.handle("xpaw:save-world-book", (_event, book: Omit<WorldBook, "createdAt" | "updatedAt">) => database.upsertWorldBook(book));
   ipcMain.handle("xpaw:delete-world-book", (_event, id: string) => database.deleteWorldBook(id));
+  ipcMain.handle("xpaw:import-world-book", async (_event, path: string) => importWorldBookFile(path));
+  ipcMain.handle("xpaw:export-world-book", async (_event, id: string, targetPath: string) => {
+    const book = database.listWorldBooks().find((item) => item.id === id);
+    if (!book) throw new Error("世界书不存在。");
+    await writeFile(targetPath, JSON.stringify({ id: book.id, name: book.name, description: book.description, entries: book.entries }, null, 2), "utf8");
+  });
   ipcMain.handle("xpaw:save-character", (_event, input: { name: string; description: string; role: string; summary: string; tone: string }) => {
     database.saveCharacterOverride({ characterId: character.id, ...input });
     character = { ...character, name: input.name, description: input.description, identity: { ...character.identity, role: input.role, summary: input.summary }, personality: { ...character.personality, speaking_style: { ...character.personality.speaking_style, tone: input.tone } } };

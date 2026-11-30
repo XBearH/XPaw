@@ -73,6 +73,8 @@ contextBridge.exposeInMainWorld("xpaw", {
   listWorldBooks: () => ipcRenderer.invoke("xpaw:list-world-books"),
   saveWorldBook: (book: unknown) => ipcRenderer.invoke("xpaw:save-world-book", book),
   deleteWorldBook: (id: string) => ipcRenderer.invoke("xpaw:delete-world-book", id),
+  importWorldBook: (path: string) => ipcRenderer.invoke("xpaw:import-world-book", path),
+  exportWorldBook: (id: string, targetPath: string) => ipcRenderer.invoke("xpaw:export-world-book", id, targetPath),
   saveCharacter: (character: unknown) => ipcRenderer.invoke("xpaw:save-character", character),
   selectModel: (modelId: string) => ipcRenderer.invoke("xpaw:select-model", modelId),
 });

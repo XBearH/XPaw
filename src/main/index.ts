@@ -499,6 +499,14 @@ app.whenReady().then(async () => {
     if (!book) throw new Error("世界书不存在。");
     await writeFile(targetPath, JSON.stringify({ id: book.id, name: book.name, description: book.description, entries: book.entries }, null, 2), "utf8");
   });
+  ipcMain.handle("xpaw:pick-open-file", async (_event, options?: { title?: string; filters?: Array<{ name: string; extensions: string[] }> }) => {
+    const result = await dialog.showOpenDialog({ title: options?.title, filters: options?.filters, properties: ["openFile"] });
+    return result.canceled || result.filePaths.length === 0 ? undefined : result.filePaths[0];
+  });
+  ipcMain.handle("xpaw:pick-save-file", async (_event, options?: { title?: string; defaultPath?: string }) => {
+    const result = await dialog.showSaveDialog({ title: options?.title, defaultPath: options?.defaultPath });
+    return result.canceled || !result.filePath ? undefined : result.filePath;
+  });
   ipcMain.handle("xpaw:save-character", (_event, input: { name: string; description: string; role: string; summary: string; tone: string }) => {
     database.saveCharacterOverride({ characterId: character.id, ...input });
     character = { ...character, name: input.name, description: input.description, identity: { ...character.identity, role: input.role, summary: input.summary }, personality: { ...character.personality, speaking_style: { ...character.personality.speaking_style, tone: input.tone } } };

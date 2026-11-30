@@ -12,7 +12,6 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
   const [cards, setCards] = useState<StoredCharacterCard[]>([]);
   const [worldBooks, setWorldBooks] = useState<WorldBook[]>([]);
   const [selectedWorldId, setSelectedWorldId] = useState<string | undefined>();
-  const [importPath, setImportPath] = useState("");
   const [status, setStatus] = useState("");
   const [draft, setDraft] = useState({ name: "", description: "" });
   const [entryDraft, setEntryDraft] = useState({ title: "", keywords: "", content: "", priority: 10 });
@@ -37,15 +36,31 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
   const selectedWorld = worldBooks.find((book) => book.id === selectedWorldId);
 
   const importCard = async () => {
-    if (!importPath.trim()) return;
-    try { const card = await window.xpaw.importCharacterCard(importPath.trim()); setStatus(`已导入人物卡 ${card.name}。`); setImportPath(""); await refresh(); }
+    const path = await window.xpaw.pickOpenFile({ title: "选择人物卡", filters: [{ name: "人物卡", extensions: ["json", "yaml", "yml"] }] });
+    if (!path) return;
+    try { const card = await window.xpaw.importCharacterCard(path); setStatus(`已导入人物卡 ${card.name}。`); await refresh(); }
     catch (error) { setStatus(`导入失败：${error instanceof Error ? error.message : String(error)}`); }
   };
 
   const importWorld = async () => {
-    if (!importPath.trim()) return;
-    try { const book = await window.xpaw.importWorldBook(importPath.trim()); setStatus(`已导入世界书 ${book.name}。`); setImportPath(""); await refresh(); }
+    const path = await window.xpaw.pickOpenFile({ title: "选择世界书", filters: [{ name: "世界书", extensions: ["json"] }] });
+    if (!path) return;
+    try { const book = await window.xpaw.importWorldBook(path); setStatus(`已导入世界书 ${book.name}。`); await refresh(); }
     catch (error) { setStatus(`导入失败：${error instanceof Error ? error.message : String(error)}`); }
+  };
+
+  const exportCard = async (card: StoredCharacterCard) => {
+    const path = await window.xpaw.pickSaveFile({ title: "导出人物卡", defaultPath: `${card.name}.yaml` });
+    if (!path) return;
+    await window.xpaw.exportCharacterCard(card.id, path);
+    setStatus(`已导出 ${card.name}。`);
+  };
+
+  const exportWorld = async (book: WorldBook) => {
+    const path = await window.xpaw.pickSaveFile({ title: "导出世界书", defaultPath: `${book.name}.json` });
+    if (!path) return;
+    await window.xpaw.exportWorldBook(book.id, path);
+    setStatus(`已导出 ${book.name}。`);
   };
 
   const saveWorld = async () => {
@@ -106,7 +121,6 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
     <section className="settings-page">
       <header><div><p className="eyebrow">角色资产</p><h1>人物卡与世界书</h1></div><button className="back" onClick={onBack}>返回对话</button></header>
       <div className="asset-row">
-        <input placeholder="JSON/YAML 导入路径" value={importPath} onChange={(event) => setImportPath(event.target.value)} />
         <button className="save" onClick={() => void importCard()}>导入人物卡</button>
         <button onClick={() => void importWorld()}>导入世界书</button>
         <small className="cloud-status">{status}</small>
@@ -125,7 +139,7 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
           <h2>人物卡</h2>
           {cards.map((card) => <article key={card.id}>
             <strong>{card.name}</strong><small>{card.id}</small>
-            <button onClick={() => void window.xpaw.exportCharacterCard(card.id, `${card.name}.yaml`)}>导出 YAML</button>
+            <button onClick={() => void exportCard(card)}>导出 YAML</button>
           </article>)}
           <p className="settings-note">人物卡定义角色是谁。导出不包含模型、密钥、工作区或本机权限。</p>
         </div>
@@ -160,7 +174,7 @@ export function CharacterAssets({ character, onBack, onActivateCard, onCharacter
               <button onClick={() => moveEntry(entry.id, 1)}>↓</button>
               <button onClick={() => removeEntry(entry.id)}>删除</button>
             </article>)}
-            <button onClick={() => void window.xpaw.exportWorldBook(selectedWorld.id, `${selectedWorld.name}.json`)}>导出世界书 JSON</button>
+            <button onClick={() => void exportWorld(selectedWorld)}>导出世界书 JSON</button>
             <button className="danger" onClick={() => { void window.xpaw.deleteWorldBook(selectedWorld.id); setSelectedWorldId(undefined); void refresh(); }}>删除世界书</button>
           </div>}
         </div>

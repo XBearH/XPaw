@@ -79,6 +79,8 @@ export interface XpawApi {
   deleteWorldBook(id: string): Promise<void>;
   importWorldBook(path: string): Promise<WorldBook>;
   exportWorldBook(id: string, targetPath: string): Promise<void>;
+  pickOpenFile(options?: { title?: string; filters?: Array<{ name: string; extensions: string[] }> }): Promise<string | undefined>;
+  pickSaveFile(options?: { title?: string; defaultPath?: string }): Promise<string | undefined>;
   getMemory(): Promise<{ profile: UserProfile; memories: MemoryItem[] }>;
   saveUserProfile(profile: UserProfile): Promise<void>;
   addMemory(memory: Omit<MemoryItem, "id" | "createdAt" | "updatedAt">): Promise<number>;

@@ -2,6 +2,8 @@
 
 ## v1.0-alpha
 
+- Added native file pickers for character card, world book, and data import/export.
+- Added a model capability badge in the chat header showing tool support and roleplay suitability.
 - Added a dedicated character/worldbook asset editor with card library, world book management, and keyword entry editing.
 - Added character-to-worldbook binding and independent worldbook JSON import/export with validation.
 - Added named scene branches with restore and delete actions for fictional roleplay state.

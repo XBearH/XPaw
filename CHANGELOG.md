@@ -2,6 +2,7 @@
 
 ## v1.0-alpha
 
+- Added import conflict strategies: merge, skip existing, and duplicate as new assets.
 - Added character creation templates for companion, task assistant, story, and world-dweller roles.
 - Added a structured import report showing imported, skipped, and warning details.
 - Added scene checkpoint restore so saved checkpoints preserve full fictional state.

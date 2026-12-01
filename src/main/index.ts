@@ -178,13 +178,21 @@ async function importCharacterCard(filePath: string): Promise<CharacterCard> {
   return card;
 }
 
-async function importPortableData(filePath: string): Promise<ImportReport> {
+async function importPortableData(filePath: string, mode: "merge" | "skip-existing" | "duplicate" = "merge"): Promise<ImportReport> {
   const raw = JSON.parse(await readFile(filePath, "utf8")) as { schemaVersion?: unknown; memories?: unknown; worldBooks?: unknown; characterCards?: unknown; companionState?: unknown; sceneCheckpoints?: unknown };
   const report: ImportReport = { imported: [], skipped: [], warnings: [] };
   if (raw.schemaVersion !== 1) throw new Error("不支持的数据导入版本。请使用 XPaw v0.9 导出的 JSON 文件。");
   if (Array.isArray(raw.characterCards)) {
     for (const item of raw.characterCards) {
-      try { const stored = item as { card_json?: string; cardJson?: string }; const card = migrateCharacterCard(JSON.parse(stored.card_json ?? stored.cardJson ?? "{}")); database.upsertCharacterCard({ id: card.id, name: card.name, card: card as unknown as Record<string, unknown> }); report.imported.push(`人物卡：${card.name}`); } catch { report.skipped.push("一张无效人物卡"); }
+      try {
+        const stored = item as { card_json?: string; cardJson?: string };
+        const card = migrateCharacterCard(JSON.parse(stored.card_json ?? stored.cardJson ?? "{}"));
+        const existing = database.getCharacterCard(card.id);
+        if (mode === "skip-existing" && existing) { report.skipped.push(`人物卡（已存在）：${card.name}`); continue; }
+        const targetId = mode === "duplicate" ? `card-${crypto.randomUUID().slice(0, 8)}` : card.id;
+        database.upsertCharacterCard({ id: targetId, name: card.name, card: { ...(card as unknown as Record<string, unknown>), id: targetId } });
+        report.imported.push(`人物卡：${card.name}${mode === "duplicate" ? "（复制）" : ""}`);
+      } catch { report.skipped.push("一张无效人物卡"); }
     }
   }
   if (Array.isArray(raw.worldBooks)) {
@@ -192,14 +200,21 @@ async function importPortableData(filePath: string): Promise<ImportReport> {
       const book = item as { id?: string; name?: string; description?: string; entries_json?: string; entries?: unknown[] };
       if (!book.id || !book.name) { report.skipped.push("一个无效世界书"); continue; }
       const entries = Array.isArray(book.entries) ? book.entries : JSON.parse(book.entries_json ?? "[]");
-      database.upsertWorldBook({ id: book.id, name: book.name, description: book.description ?? "", entries: entries as WorldBook["entries"] }); report.imported.push(`世界书：${book.name}`);
+      const existing = database.listWorldBooks().some((world) => world.id === book.id);
+      if (mode === "skip-existing" && existing) { report.skipped.push(`世界书（已存在）：${book.name}`); continue; }
+      const targetId = mode === "duplicate" ? `world-${crypto.randomUUID().slice(0, 8)}` : book.id;
+      database.upsertWorldBook({ id: targetId, name: book.name, description: book.description ?? "", entries: entries as WorldBook["entries"] });
+      report.imported.push(`世界书：${book.name}${mode === "duplicate" ? "（复制）" : ""}`);
     }
   }
   if (Array.isArray(raw.memories)) {
     for (const item of raw.memories) {
       const memory = item as { category?: MemoryItem["category"]; content?: string; source?: string };
       if (!memory.category || !memory.content) { report.skipped.push("一条无效记忆"); continue; }
-      database.addMemory({ category: memory.category, content: memory.content, source: memory.source ?? "import" }); report.imported.push("一条长期记忆");
+      const existing = database.listMemories().some((entry) => entry.content === memory.content && entry.category === memory.category);
+      if (mode === "skip-existing" && existing) { report.skipped.push("一条长期记忆（已存在）"); continue; }
+      database.addMemory({ category: memory.category, content: memory.content, source: memory.source ?? "import" });
+      report.imported.push("一条长期记忆");
     }
   }
   report.warnings.push("API Key、加密密钥、MCP/插件权限、工作区文件和会话原文不会导入。");
@@ -362,7 +377,7 @@ app.whenReady().then(async () => {
     if (!targetPath.toLowerCase().endsWith(".json")) throw new Error("导出文件必须使用 .json 扩展名。");
     await writeFile(targetPath, JSON.stringify(database.exportPortableData(), null, 2), "utf8");
   });
-  ipcMain.handle("xpaw:import-data", async (_event, path: string) => importPortableData(path));
+  ipcMain.handle("xpaw:import-data", async (_event, path: string, mode: "merge" | "skip-existing" | "duplicate") => importPortableData(path, mode));
   ipcMain.handle("xpaw:get-mode-profiles", () => ({ conversation: database.getModeProfileId("conversation"), roleplay: database.getModeProfileId("roleplay"), task: database.getModeProfileId("task") }));
   ipcMain.handle("xpaw:set-mode-profile", (_event, mode: InteractionMode, profileId: string) => database.setModeProfileId(mode, profileId));
   ipcMain.handle("xpaw:get-ollama-status", async () => ({ available: await isOllamaAvailable(), autostart: database.getSetting("ollama_autostart") !== "false" }));

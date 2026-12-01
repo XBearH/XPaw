@@ -39,7 +39,7 @@ export interface XpawApi {
   onStreamEvent(listener: (event: StreamEvent) => void): () => void;
   getConfig(): Promise<{ provider: string; modelId: string; workspacePath: string; local: boolean }>;
   exportData(targetPath: string): Promise<void>;
-  importData(path: string): Promise<ImportReport>;
+  importData(path: string, mode?: "merge" | "skip-existing" | "duplicate"): Promise<ImportReport>;
   getModeProfiles(): Promise<{ conversation?: string; roleplay?: string; task?: string }>;
   setModeProfile(mode: InteractionMode, profileId: string): Promise<void>;
   getOllamaStatus(): Promise<{ available: boolean; autostart: boolean }>;

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0-beta
+
+- Added an in-app diagnostics page showing runtime version, Ollama status, active model, workspace and database paths, and asset counts.
+- Added a support bundle export that includes diagnostics, recent task failures, and non-secret model profile metadata.
+
 ## v1.0-alpha
 
 - Added import conflict strategies: merge, skip existing, and duplicate as new assets.

@@ -82,6 +82,27 @@ async function isOllamaAvailable(): Promise<boolean> {
   catch { return false; }
 }
 
+async function buildDiagnostics() {
+  return {
+    version: "1.0.0-beta",
+    ollama: { available: await isOllamaAvailable(), autostart: database.getSetting("ollama_autostart") !== "false" },
+    model: { provider: activeProfile.provider, modelId: activeProfile.modelId, local: activeProfile.local },
+    workspacePath,
+    databasePath: join(root, "data", "xpaw.sqlite"),
+    counts: {
+      conversations: database.listConversations().length,
+      tasks: database.listTasks().length,
+      memories: database.listMemories().length,
+      knowledgeDocuments: database.listKnowledgeDocuments().length,
+      modelProfiles: database.listModelProfiles().length,
+      plugins: database.listPlugins().length,
+      mcpServers: database.listMcpServers().length,
+      worldBooks: database.listWorldBooks().length,
+      characterCards: database.listCharacterCards().length,
+    },
+  };
+}
+
 async function ensureOllamaRunning(): Promise<boolean> {
   if (await isOllamaAvailable()) return true;
   const executable = process.env.OLLAMA_EXECUTABLE || "D:\\Ollama\\ollama.exe";
@@ -381,6 +402,12 @@ app.whenReady().then(async () => {
   ipcMain.handle("xpaw:get-mode-profiles", () => ({ conversation: database.getModeProfileId("conversation"), roleplay: database.getModeProfileId("roleplay"), task: database.getModeProfileId("task") }));
   ipcMain.handle("xpaw:set-mode-profile", (_event, mode: InteractionMode, profileId: string) => database.setModeProfileId(mode, profileId));
   ipcMain.handle("xpaw:get-ollama-status", async () => ({ available: await isOllamaAvailable(), autostart: database.getSetting("ollama_autostart") !== "false" }));
+  ipcMain.handle("xpaw:get-diagnostics", async () => buildDiagnostics());
+  ipcMain.handle("xpaw:export-support-bundle", async (_event, targetPath: string) => {
+    const failures = database.listTasks().filter((task) => task.status === "failed" || task.status === "cancelled").slice(0, 20).map((task) => ({ id: task.id, objective: task.objective, status: task.status, error: task.error, updatedAt: task.updatedAt }));
+    const profiles = database.listModelProfiles().map((profile) => ({ name: profile.name, provider: profile.provider, modelId: profile.modelId, toolsEnabled: profile.toolsEnabled, local: profile.local }));
+    await writeFile(targetPath, JSON.stringify({ diagnostics: await buildDiagnostics(), recentFailures: failures, modelProfiles: profiles }, null, 2), "utf8");
+  });
   ipcMain.handle("xpaw:set-ollama-autostart", (_event, enabled: boolean) => database.setSetting("ollama_autostart", enabled ? "true" : "false"));
   ipcMain.handle("xpaw:start-ollama", async () => ({ available: await ensureOllamaRunning(), autostart: database.getSetting("ollama_autostart") !== "false" }));
   ipcMain.handle("xpaw:get-companion-state", () => database.getCompanionState(character.id));

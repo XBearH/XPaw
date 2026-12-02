@@ -25,6 +25,14 @@ export type InteractionMode = "conversation" | "roleplay" | "task";
 export type CompanionState = { relationshipLabel: string; boundaries: string; sceneTitle: string; sceneSetting: string; sceneSummary: string; updatedAt?: string };
 export type SceneCheckpoint = { id: number; title: string; summary: string; state: Omit<CompanionState, "updatedAt">; createdAt: string };
 export type SceneBranch = { id: number; name: string; state: CompanionState; createdAt: string };
+export type Diagnostics = {
+  version: string;
+  ollama: { available: boolean; autostart: boolean };
+  model: { provider: string; modelId: string; local: boolean };
+  workspacePath: string;
+  databasePath: string;
+  counts: { conversations: number; tasks: number; memories: number; knowledgeDocuments: number; modelProfiles: number; plugins: number; mcpServers: number; worldBooks: number; characterCards: number };
+};
 
 export interface XpawApi {
   startStream(requestId: string, message: string): Promise<{ started: boolean }>;
@@ -43,6 +51,8 @@ export interface XpawApi {
   getModeProfiles(): Promise<{ conversation?: string; roleplay?: string; task?: string }>;
   setModeProfile(mode: InteractionMode, profileId: string): Promise<void>;
   getOllamaStatus(): Promise<{ available: boolean; autostart: boolean }>;
+  getDiagnostics(): Promise<Diagnostics>;
+  exportSupportBundle(targetPath: string): Promise<void>;
   setOllamaAutostart(enabled: boolean): Promise<void>;
   startOllama(): Promise<{ available: boolean; autostart: boolean }>;
   getCompanionState(): Promise<CompanionState>;

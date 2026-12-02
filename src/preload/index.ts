@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld("xpaw", {
   getModeProfiles: () => ipcRenderer.invoke("xpaw:get-mode-profiles"),
   setModeProfile: (mode: string, profileId: string) => ipcRenderer.invoke("xpaw:set-mode-profile", mode, profileId),
   getOllamaStatus: () => ipcRenderer.invoke("xpaw:get-ollama-status"),
+  getDiagnostics: () => ipcRenderer.invoke("xpaw:get-diagnostics"),
+  exportSupportBundle: (targetPath: string) => ipcRenderer.invoke("xpaw:export-support-bundle", targetPath),
   setOllamaAutostart: (enabled: boolean) => ipcRenderer.invoke("xpaw:set-ollama-autostart", enabled),
   startOllama: () => ipcRenderer.invoke("xpaw:start-ollama"),
   getCompanionState: () => ipcRenderer.invoke("xpaw:get-companion-state"),

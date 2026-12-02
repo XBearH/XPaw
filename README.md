@@ -2,7 +2,7 @@
 
 XPaw is a local-first desktop AI character and task agent. It supports ordinary conversation and fictional roleplay as well as permission-gated local tasks. Characters, conversations, task audits, and usage records stay on the device by default.
 
-Current development line: `v1.0-alpha`. See [CHANGELOG.md](CHANGELOG.md) for public milestone notes.
+Current development line: `v1.0-beta`. See [CHANGELOG.md](CHANGELOG.md) for public milestone notes.
 
 ## Current Features
 

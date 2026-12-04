@@ -79,9 +79,18 @@ npm test          # run safety and character-card tests
 npm run lint      # run TypeScript type checks without output
 npm run desktop   # launch the Electron desktop application
 npm run desktop:build # build the Electron main process, preload, and React renderer
+npm run package:win   # build a Windows installer into release/
 ```
 
 Type `/exit` to end a chat session.
+
+## Build Windows Installer
+
+```powershell
+npm run package:win
+```
+
+The installer is written to `release/XPaw Setup <version>.exe`. Packaging requires network access to download Electron and NSIS; code signing is skipped unless you configure a certificate. The `release/` directory is ignored by Git.
 
 ## Desktop Use
 

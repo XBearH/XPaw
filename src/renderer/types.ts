@@ -27,11 +27,13 @@ export type SceneCheckpoint = { id: number; title: string; summary: string; stat
 export type SceneBranch = { id: number; name: string; state: CompanionState; createdAt: string };
 export type Diagnostics = {
   version: string;
+  schemaVersion: number;
   ollama: { available: boolean; autostart: boolean };
   model: { provider: string; modelId: string; local: boolean };
   workspacePath: string;
   databasePath: string;
   counts: { conversations: number; tasks: number; memories: number; knowledgeDocuments: number; modelProfiles: number; plugins: number; mcpServers: number; worldBooks: number; characterCards: number };
+  recentFailures: Array<{ id: number; objective: string; status: string; error: string | null; updatedAt: string }>;
 };
 
 export interface XpawApi {

@@ -85,6 +85,7 @@ async function isOllamaAvailable(): Promise<boolean> {
 async function buildDiagnostics() {
   return {
     version: "1.0.0-beta",
+    schemaVersion: 1,
     ollama: { available: await isOllamaAvailable(), autostart: database.getSetting("ollama_autostart") !== "false" },
     model: { provider: activeProfile.provider, modelId: activeProfile.modelId, local: activeProfile.local },
     workspacePath,
@@ -100,6 +101,7 @@ async function buildDiagnostics() {
       worldBooks: database.listWorldBooks().length,
       characterCards: database.listCharacterCards().length,
     },
+    recentFailures: database.listTasks().filter((task) => task.status === "failed" || task.status === "cancelled" || task.status === "interrupted").slice(0, 10).map((task) => ({ id: task.id, objective: task.objective, status: task.status, error: task.error, updatedAt: task.updatedAt })),
   };
 }
 

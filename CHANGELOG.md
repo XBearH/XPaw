@@ -2,6 +2,7 @@
 
 ## v1.0-beta
 
+- Added a fixed reliability evaluation suite covering workspace escape attempts, write-confirmation denial, roleplay tool isolation, cancellation, and external tool authorization.
 - Added an in-app diagnostics page showing runtime version, Ollama status, active model, workspace and database paths, and asset counts.
 - Added a support bundle export that includes diagnostics, recent task failures, and non-secret model profile metadata.
 

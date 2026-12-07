@@ -42,6 +42,7 @@ export interface XpawApi {
   cancelStream(requestId: string): Promise<void>;
   newConversation(): Promise<{ conversationId: number }>;
   listConversations(): Promise<Conversation[]>;
+  searchConversations(query: string): Promise<Conversation[]>;
   selectConversation(id: number): Promise<{ conversationId: number; messages: Message[] }>;
   renameConversation(id: number, title: string): Promise<void>;
   deleteConversation(id: number): Promise<void>;

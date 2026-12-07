@@ -257,6 +257,17 @@ export class XPawDatabase {
     return rows.map((row) => ({ ...row, pinned: Boolean(row.pinned) }));
   }
 
+  searchConversations(query: string): Array<{ id: number; characterId: string; title: string; pinned: boolean; createdAt: string; updatedAt: string }> {
+    const like = `%${query.trim()}%`;
+    const rows = this.db.prepare(`
+      SELECT DISTINCT c.id, c.character_id AS characterId, c.title, c.pinned, c.created_at AS createdAt, c.updated_at AS updatedAt
+      FROM conversations c LEFT JOIN messages m ON m.conversation_id = c.id
+      WHERE c.title LIKE ? OR m.content LIKE ?
+      ORDER BY c.pinned DESC, c.updated_at DESC LIMIT 50
+    `).all(like, like) as Array<{ id: number; characterId: string; title: string; pinned: number; createdAt: string; updatedAt: string }>;
+    return rows.map((row) => ({ ...row, pinned: Boolean(row.pinned) }));
+  }
+
   renameConversation(id: number, title: string): void {
     this.db.prepare("UPDATE conversations SET title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(title, id);
   }

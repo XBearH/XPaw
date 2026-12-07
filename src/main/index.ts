@@ -392,6 +392,7 @@ app.whenReady().then(async () => {
     return { conversationId };
   });
   ipcMain.handle("xpaw:list-conversations", () => database.listConversations());
+  ipcMain.handle("xpaw:search-conversations", (_event, query: string) => query.trim() ? database.searchConversations(query) : database.listConversations());
   ipcMain.handle("xpaw:select-conversation", (_event, id: number) => {
     if (!Number.isInteger(id)) throw new Error("无效会话。 ");
     conversationId = id;

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld("xpaw", {
   cancelStream: (requestId: string) => ipcRenderer.invoke("xpaw:cancel-stream", requestId),
   newConversation: () => ipcRenderer.invoke("xpaw:new-conversation"),
   listConversations: () => ipcRenderer.invoke("xpaw:list-conversations"),
+  searchConversations: (query: string) => ipcRenderer.invoke("xpaw:search-conversations", query),
   selectConversation: (id: number) => ipcRenderer.invoke("xpaw:select-conversation", id),
   renameConversation: (id: number, title: string) => ipcRenderer.invoke("xpaw:rename-conversation", id, title),
   deleteConversation: (id: number) => ipcRenderer.invoke("xpaw:delete-conversation", id),

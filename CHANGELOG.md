@@ -2,6 +2,7 @@
 
 ## v1.1-dev
 
+- Added scene templates (daily companionship, story, treehole, collaboration) to quickly set up a roleplay scene.
 - Added conversation search across titles and message content.
 - Moved character card schema and migration into the shared module for future web/mobile reuse.
 - Added a context budget that estimates tokens and trims conversation history to the active model's context window, keeping the most recent messages and reserving room for replies.

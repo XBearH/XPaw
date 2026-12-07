@@ -1,4 +1,5 @@
 import type { XPawDatabase } from "./database.js";
+import { fitContext } from "./shared/context-budget.js";
 import { toolDefinitions, WorkspaceTools } from "./tools.js";
 import type { AgentStreamEvent, ChatMessage, ModelClient, ToolCall, ToolDefinition, ToolResult } from "./types.js";
 
@@ -16,14 +17,18 @@ export class Agent {
     private readonly externalTools: ToolDefinition[] = [],
     private readonly executeExternal?: (name: string, args: Record<string, unknown>) => Promise<ToolResult>,
     private readonly builtinsEnabled = true,
+    private readonly contextWindow = 4096,
   ) {}
+
+  private buildContextMessages(conversationId: number): ChatMessage[] {
+    const history = this.database.getMessages(conversationId, 200);
+    const fitted = fitContext({ contextWindow: this.contextWindow, systemPrompt: this.systemPrompt, history });
+    return [{ role: "system", content: this.systemPrompt }, ...fitted.history];
+  }
 
   async respond(conversationId: number, userInput: string): Promise<string> {
     this.database.saveMessage(conversationId, { role: "user", content: userInput });
-    const messages: ChatMessage[] = [
-      { role: "system", content: this.systemPrompt },
-      ...this.database.getMessages(conversationId),
-    ];
+    const messages: ChatMessage[] = this.buildContextMessages(conversationId);
 
     for (let step = 0; step < 12; step += 1) {
       const startedAt = Date.now();
@@ -70,7 +75,7 @@ export class Agent {
 
   async *streamRespond(conversationId: number, userInput: string, signal?: AbortSignal, taskId?: number, saveUser = true): AsyncGenerator<AgentStreamEvent> {
     if (saveUser) this.database.saveMessage(conversationId, { role: "user", content: userInput });
-    const messages: ChatMessage[] = [{ role: "system", content: this.systemPrompt }, ...this.database.getMessages(conversationId)];
+    const messages: ChatMessage[] = this.buildContextMessages(conversationId);
     let finalContent = "";
     if (taskId) {
       const plan = this.buildPlan(userInput);

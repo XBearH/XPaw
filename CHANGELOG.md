@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1-dev
+
+- Added a context budget that estimates tokens and trims conversation history to the active model's context window, keeping the most recent messages and reserving room for replies.
+
 ## v1.0-beta
 
 - Added Windows NSIS installer packaging via electron-builder (`npm run package:win`); code signing is skipped until a certificate is configured.

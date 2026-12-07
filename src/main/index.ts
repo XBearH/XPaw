@@ -137,6 +137,7 @@ function applyCharacterOverride(): void {
 function createAgent(character: Awaited<ReturnType<typeof loadCharacterCard>>): Agent {
   const mcpProfiles = database.listMcpServers();
   const externalTools = [...mcp.getAuthorizedToolDefinitions(mcpProfiles, (serverId, toolName) => database.getMcpToolAuthorization(serverId, toolName)), ...plugins.getToolDefinitions(database.listPlugins(), pluginTools)];
+  const contextWindow = database.getModelCapabilities(activeProfile.id).contextWindow;
   return new Agent(
     new OpenAiCompatibleClient(activeProfile.baseUrl, activeProfile, activeProfile.id === "local-ollama-default" ? apiKey : vault.get(activeProfile.id)),
     database,
@@ -158,6 +159,7 @@ function createAgent(character: Awaited<ReturnType<typeof loadCharacterCard>>): 
     externalTools,
     async (name, args) => executeExternalTool(name, args),
     interactionMode !== "roleplay",
+    contextWindow,
   );
 }
 
@@ -171,6 +173,7 @@ function createAgentForRequest(userInput: string): Agent {
   const externalTools = interactionMode === "roleplay" ? [] : [...mcp.getAuthorizedToolDefinitions(mcpProfiles, (serverId, toolName) => database.getMcpToolAuthorization(serverId, toolName)), ...plugins.getToolDefinitions(database.listPlugins(), pluginTools)];
   const worldBook = interactionMode === "roleplay" && character.world_book_id ? database.listWorldBooks().find((book) => book.id === character.world_book_id) : undefined;
   const worldContext = worldBook ? buildWorldContext(worldBook, userInput) : "";
+  const contextWindow = database.getModelCapabilities(activeProfile.id).contextWindow;
   const companionContext = interactionMode === "roleplay" ? `\nRoleplay mode:\n- Relationship: ${companion.relationshipLabel}\n- Boundaries: ${companion.boundaries || "not set"}\n- Scene: ${companion.sceneTitle || "not set"}\n- Setting: ${companion.sceneSetting || "not set"}\n- Scene summary: ${companion.sceneSummary || "not set"}\n${worldContext}- Stay in fictional roleplay. Do not call real tools in this mode.\n` : interactionMode === "task" ? "\nTask mode: respond in your character's voice while prioritizing plans, explicit tool results, and concise progress updates.\n" : "\nConversation mode: respond naturally; only use real tools for explicit real-world requests.\n";
   return new Agent(
     new OpenAiCompatibleClient(activeProfile.baseUrl, activeProfile, activeProfile.id === "local-ollama-default" ? apiKey : vault.get(activeProfile.id)),
@@ -181,6 +184,8 @@ function createAgentForRequest(userInput: string): Agent {
     { provider: activeProfile.provider, modelId: activeProfile.modelId },
     externalTools,
     async (name, args) => executeExternalTool(name, args),
+    true,
+    contextWindow,
   );
 }
 

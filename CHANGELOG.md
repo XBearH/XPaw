@@ -2,6 +2,7 @@
 
 ## v1.1-dev
 
+- Added per-mode context policies and mode-specific prompts: roleplay injects fewer real-world memories, task mode injects more knowledge and requires confirmation, conversation stays natural.
 - Added scene templates (daily companionship, story, treehole, collaboration) to quickly set up a roleplay scene.
 - Added conversation search across titles and message content.
 - Moved character card schema and migration into the shared module for future web/mobile reuse.

@@ -12,6 +12,7 @@ import { OpenAiCompatibleClient } from "../ollama.js";
 import { WorkspaceTools } from "../tools.js";
 import type { CompanionState, ImportReport, InteractionMode, McpServerProfile, McpToolInfo, MemoryItem, ModelCapabilities, ModelProfile, PluginProfile, PluginToolInfo, UserProfile, WorldBook } from "../types.js";
 import { SecretVault } from "./secret-vault.js";
+import { MODE_PROMPT, policyFor } from "../shared/mode-policy.js";
 import { McpClientManager } from "./mcp-client.js";
 import { PluginHost } from "./plugin-host.js";
 
@@ -165,16 +166,19 @@ function createAgent(character: Awaited<ReturnType<typeof loadCharacterCard>>): 
 
 function createAgentForRequest(userInput: string): Agent {
   const profile = database.getUserProfile();
-  const memories = database.searchMemories(userInput);
+  const policy = policyFor(interactionMode);
+  const memories = database.searchMemories(userInput).slice(0, policy.maxMemories);
   const summary = database.getConversationSummary(conversationId)?.content;
-  const knowledge = database.searchKnowledge(userInput);
+  const knowledge = database.searchKnowledge(userInput).slice(0, policy.maxKnowledge);
   const mcpProfiles = database.listMcpServers();
   const companion = database.getCompanionState(character.id);
   const externalTools = interactionMode === "roleplay" ? [] : [...mcp.getAuthorizedToolDefinitions(mcpProfiles, (serverId, toolName) => database.getMcpToolAuthorization(serverId, toolName)), ...plugins.getToolDefinitions(database.listPlugins(), pluginTools)];
   const worldBook = interactionMode === "roleplay" && character.world_book_id ? database.listWorldBooks().find((book) => book.id === character.world_book_id) : undefined;
   const worldContext = worldBook ? buildWorldContext(worldBook, userInput) : "";
   const contextWindow = database.getModelCapabilities(activeProfile.id).contextWindow;
-  const companionContext = interactionMode === "roleplay" ? `\nRoleplay mode:\n- Relationship: ${companion.relationshipLabel}\n- Boundaries: ${companion.boundaries || "not set"}\n- Scene: ${companion.sceneTitle || "not set"}\n- Setting: ${companion.sceneSetting || "not set"}\n- Scene summary: ${companion.sceneSummary || "not set"}\n${worldContext}- Stay in fictional roleplay. Do not call real tools in this mode.\n` : interactionMode === "task" ? "\nTask mode: respond in your character's voice while prioritizing plans, explicit tool results, and concise progress updates.\n" : "\nConversation mode: respond naturally; only use real tools for explicit real-world requests.\n";
+  const companionContext = interactionMode === "roleplay"
+    ? `\n${MODE_PROMPT.roleplay}\n- Relationship: ${companion.relationshipLabel}\n- Boundaries: ${companion.boundaries || "not set"}\n- Scene: ${companion.sceneTitle || "not set"}\n- Setting: ${companion.sceneSetting || "not set"}\n- Scene summary: ${companion.sceneSummary || "not set"}\n${worldContext}`
+    : `\n${MODE_PROMPT[interactionMode]}\n`;
   return new Agent(
     new OpenAiCompatibleClient(activeProfile.baseUrl, activeProfile, activeProfile.id === "local-ollama-default" ? apiKey : vault.get(activeProfile.id)),
     database,
